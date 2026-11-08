@@ -1,4 +1,5 @@
 import socket
+import threading
 
 # Create the server socket
 server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -16,15 +17,24 @@ connection, address = server.accept()
 print(f"Connection established with {address}")
 
 # Receive a message from the client
-client_message = connection.recv(1024).decode()
-print(f"Message from client: {client_message}")
+def receive_messages():
+    while True:
+        try:
+            client_message = connection.recv(1024).decode()
+            if not client_message:
+                break
+            print(f"Message from client: {client_message}")
+        except:
+            break
 
 # Type and send a message to the client
-server_message = input("Enter a message to send to the client: ")
-connection.sendall(server_message.encode())
+def send_messages():
+    while True:
+        server_message = input("Enter a message to send to the client: ")
+        connection.sendall(server_message.encode())
+#Create and run threads for receiving and sending messages
+receiver_thread = threading.Thread(target=receive_messages)
+sender_thread = threading.Thread(target=send_messages)
 
-# Close the connection and the server socket
-connection.close()
-server.close()
-
-print("Server terminated.")
+receiver_thread.start()
+sender_thread.start()

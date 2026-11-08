@@ -23,11 +23,11 @@ def send_messages():
 def receive_message():
     while True:
         server_message = client.recv(1024).decode()
-        print(f"{server_message}")
+        print(f"Server Message: {server_message}")
 
 #create and run threads
-sender_thread = threading.Thread(send_messages())
-receiver_thread = threading.Thread(receive_message())
+sender_thread = threading.Thread(target=send_messages)
+receiver_thread = threading.Thread(target=receive_message)
 
 receiver_thread.start()
 sender_thread.start()
