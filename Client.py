@@ -2,7 +2,7 @@ import socket
 import threading
 
 # Establish host and port
-host = "127.0.0.1"
+host = "192.168.0.112"
 port = 5008
 
 
@@ -37,6 +37,11 @@ def send_messages(sock, username):
                 sock.sendall(formatted.encode())
         except:
             break
+
+    try:
+        sock.close()
+    except:
+        pass
 
 
 def main():

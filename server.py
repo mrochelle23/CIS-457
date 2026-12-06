@@ -1,7 +1,7 @@
 import socket
 import threading
 
-host = "127.0.0.1"
+host = "0.0.0.0"
 port = 5008
 
 # setup server socket
@@ -27,6 +27,7 @@ def broadcast(msg, sender):
 # handle each client in its own thread
 def handle_client(conn, addr):
     print(f"Connected: {addr}")
+    username = None
     with lock:
         clients.append(conn)
 
@@ -35,6 +36,12 @@ def handle_client(conn, addr):
             msg = conn.recv(1024)
             if not msg:
                 break
+
+            decoded = msg.decode()
+            # grab username from the first join message if possible
+            if username is None and decoded.endswith(" has joined the chat."):
+                username = decoded.replace(" has joined the chat.", "", 1)
+
             broadcast(msg, conn)
         except:
             break
