@@ -2,7 +2,7 @@ import socket
 import threading
 
 # Establish host and port
-host = "192.168.0.112"
+host = "127.0.0.1"
 port = 5008
 
 
@@ -29,7 +29,8 @@ def send_messages(sock, username):
                 continue
             elif msg == "/quit":
                 print("You have disconnected from the chat")
-                sock.sendall(f"{username} has left the chat")
+                quitmessage = f"{username} has left the chat"
+                sock.sendall(quitmessage.encode())
                 quit()
             else:
                 formatted = f"{username}: {msg}"
