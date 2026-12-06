@@ -1,40 +1,53 @@
 import socket
 import threading
 
-# Create the server socket
-server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-
-# Set the server address and port
 host = "127.0.0.1"
 port = 5008
 
-# Bind the socket and wait for a client connection
+# setup server socket
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 server.bind((host, port))
-server.listen(1)
+server.listen()
 
-print("Server is waiting for a client...")
-connection, address = server.accept()
-print(f"Connection established with {address}")
+clients = []
+lock = threading.Lock()
 
-# Receive a message from the client
-def receive_messages():
+print("Server started, waiting for clients...")
+
+# send message to everyone connected
+def broadcast(msg, sender):
+    with lock:
+        for client in clients:
+            if client != sender:
+                try:
+                    client.sendall(msg)
+                except:
+                    pass
+
+# handle each client in its own thread
+def handle_client(conn, addr):
+    print(f"Connected: {addr}")
+    with lock:
+        clients.append(conn)
+
     while True:
         try:
-            client_message = connection.recv(1024).decode()
-            if not client_message:
+            msg = conn.recv(1024)
+            if not msg:
                 break
-            print(f"Message from client: {client_message}")
+            broadcast(msg, conn)
         except:
             break
 
-# Type and send a message to the client
-def send_messages():
-    while True:
-        server_message = input("Enter a message to send to the client: ")
-        connection.sendall(server_message.encode())
-#Create and run threads for receiving and sending messages
-receiver_thread = threading.Thread(target=receive_messages)
-sender_thread = threading.Thread(target=send_messages)
+    # remove client when they disconnect
+    with lock:
+        if conn in clients:
+            clients.remove(conn)
+    conn.close()
+    print(f"Disconnected: {addr}")
 
-receiver_thread.start()
-sender_thread.start()
+# accept new connections forever
+while True:
+    conn, addr = server.accept()
+    t = threading.Thread(target=handle_client, args=(conn, addr))
+    t.start()

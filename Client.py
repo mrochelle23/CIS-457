@@ -1,37 +1,69 @@
 import socket
 import threading
 
-# establish client, host and port
-client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+# Establish host and port
 host = "127.0.0.1"
 port = 5008
-user = input(f"Please input a username: ")
-connect_message = f"{user} has connected to the server"
 
-# establish connection to server
-client.connect((host, port))
-client.sendall(connect_message.encode())
-print(f"Client Connected to server")
 
-# Send message to server
-def send_messages():
+# Receive messages from the server and display to user
+def receive_messages(sock):
     while True:
-        clientmessage = f"{user}: {input(f"Please type a message: ")}"
-        client.sendall(clientmessage.encode())
+        try:
+            data = sock.recv(1024)
+            if not data:
+                print("\n[Disconnected from server]")
+                break
+            print(f"\n{data.decode()}")
+            print("Enter message: ", end="", flush=True)
+        except:
+            break
 
-# Receive response from server and display to user
-def receive_message():
+
+# Send messages to the server
+def send_messages(sock, username):
     while True:
-        server_message = client.recv(1024).decode()
-        print(f"Server Message: {server_message}")
+        try:
+            msg = input("Enter message: ")
+            if msg == "":
+                continue
+            formatted = f"{username}: {msg}"
+            sock.sendall(formatted.encode())
+        except:
+            break
 
-#create and run threads
-sender_thread = threading.Thread(target=send_messages)
-receiver_thread = threading.Thread(target=receive_message)
 
-receiver_thread.start()
-sender_thread.start()
+def main():
+    # Get username and establish connection to server
+    username = input("Please input a username: ").strip()
+    if not username:
+        username = "Anonymous"
 
-# Close connection with server
-# client.close()
-# print(f"The connection to the server has closed")
+    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    client.connect((host, port))
+
+    # Notify the group chat that the user has joined
+    join_notice = f"{username} has joined the chat."
+    client.sendall(join_notice.encode())
+
+    # Create and run threads
+    recv_thread = threading.Thread(target=receive_messages, args=(client,))
+    send_thread = threading.Thread(target=send_messages, args=(client, username))
+
+    recv_thread.start()
+    send_thread.start()
+
+    # Keep client running until user exits, then close connection
+    try:
+        send_thread.join()
+    except KeyboardInterrupt:
+        print("\nLeaving chat...")
+    finally:
+        try:
+            client.close()
+        except:
+            pass
+
+
+if __name__ == "__main__":
+    main()
