@@ -27,8 +27,13 @@ def send_messages(sock, username):
             msg = input("Enter message: ")
             if msg == "":
                 continue
-            formatted = f"{username}: {msg}"
-            sock.sendall(formatted.encode())
+            elif msg == "/quit":
+                sock.sendall(f"{username} has left the chat")
+                print("\n you have disconnected from the chat")
+                quit()
+            else:
+                formatted = f"{username}: {msg}"
+                sock.sendall(formatted.encode())
         except:
             break
 
