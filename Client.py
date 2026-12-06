@@ -28,8 +28,8 @@ def send_messages(sock, username):
             if msg == "":
                 continue
             elif msg == "/quit":
+                print("You have disconnected from the chat")
                 sock.sendall(f"{username} has left the chat")
-                print("\n you have disconnected from the chat")
                 quit()
             else:
                 formatted = f"{username}: {msg}"
